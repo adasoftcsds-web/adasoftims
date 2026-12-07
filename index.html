@@ -63,6 +63,7 @@
   .kp-step{border-bottom:1px solid var(--line); padding:14px 0;}
   .kp-step:last-child{border-bottom:none;}
   .kp-step .num{display:inline-block; background:var(--navy); color:#fff; width:22px; height:22px; border-radius:50%; text-align:center; line-height:22px; font-size:.75rem; font-weight:700; margin-right:8px;}
+  footer.site-footer a{color:var(--navy); font-weight:600; text-decoration:underline;}
   footer.site-footer{text-align:center; padding:20px 16px 10px; color:var(--muted); font-size:.78rem; line-height:1.6; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
 
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px;}
@@ -578,10 +579,43 @@
     </div>
   </div>
 
+  <div class="modal-backdrop hidden" id="legalModal" onclick="if(event.target===this) closeLegal()">
+    <div class="modal-panel">
+      <button class="modal-close" onclick="closeLegal()">&times;</button>
+      <div id="legalDisclaimer">
+        <h3>Disclaimer</h3>
+        <div class="modal-field"><div class="val">The AIMS Online Portal is part of AIMS (ADASOFT Information and Management System), a software product of Adasoft Computer Software Development Services (Adasoft CSDS). Adasoft is a private software vendor. It is not a government agency and is not affiliated with or endorsed by the DILG, any local government unit, or any barangay.</div></div>
+        <div class="modal-field"><ul>
+          <li>A request sent through this portal is only a request. It is not an approval and does not guarantee any assistance or service. Only your barangay can approve or decline it.</li>
+          <li>Your barangay is responsible for the records, decisions, and eligibility for programs. Adasoft does not make these decisions.</li>
+          <li>The portal is provided &ldquo;as is&rdquo;. Availability depends on internet service and third-party hosting, and it may be suspended for maintenance or security.</li>
+          <li>Map data comes from third parties and may be incomplete or inexact. It is not a survey or proof of a boundary or address.</li>
+          <li>Adasoft is not liable for damage caused by misuse, shared PINs or passwords, or unavailable service, to the extent allowed by law.</li>
+        </ul></div>
+      </div>
+      <div id="legalPrivacy">
+        <h3>Privacy Notice</h3>
+        <div class="modal-field"><div class="val">Prepared with reference to the Data Privacy Act of 2012 (RA 10173).</div></div>
+        <div class="modal-field"><div class="lbl">Who holds your data</div><div class="val">Your barangay decides what data is collected and why. Adasoft supplies the software and the online service. Your records stay with the barangay.</div></div>
+        <div class="modal-field"><div class="lbl">What is handled online</div><ul>
+          <li>The first name or nickname shown online, and your access status.</li>
+          <li>Your PIN and QR code, saved only in hashed (one-way encrypted) form that cannot be read back.</li>
+          <li>The requests you send: details, categories, status, reference number, date and time.</li>
+        </ul></div>
+        <div class="modal-field"><div class="lbl">Consent</div><div class="val">Online access is voluntary. It starts only after you visit the barangay in person and agree. Without consent, nothing is activated. You can ask the barangay to reset your PIN or turn off your online access at any time.</div></div>
+        <div class="modal-field"><div class="lbl">Protection</div><div class="val">Connections are encrypted (HTTPS). Sessions expire automatically. Repeated wrong PIN attempts lock the account for 15 minutes. Keep your PIN private.</div></div>
+        <div class="modal-field"><div class="lbl">Sharing</div><div class="val">Your data is not sold. It is shared only with the barangay&rsquo;s authorized staff, with the service providers that host the portal for the purpose of running it, or when the law requires it. Map pages load images from third-party map services.</div></div>
+        <div class="modal-field"><div class="lbl">Your rights</div><div class="val">You may be informed, access and correct your data, object, ask for blocking or removal where the law allows, and file a complaint with the National Privacy Commission. Please contact your barangay for these.</div></div>
+        <div class="modal-field"><div class="lbl">Contact</div><div class="val">Your barangay hall, for your records and access. For the portal, Adasoft CSDS: [contact].</div></div>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     Adasoft Computer Software Development Services<br>
-    Copyright 2019-2027<br>
-    Systems Developer: Daniel "Jigs" Garcia
+    Copyright 2019-2026<br>
+    Systems Developer: Jigs<br>
+    <a href="#" onclick="openLegal('legalDisclaimer');return false;">Disclaimer</a> &middot; <a href="#" onclick="openLegal('legalPrivacy');return false;">Privacy Notice</a>
   </footer>
 
 </div>
@@ -751,6 +785,12 @@ function openPwChange(){
   const m = document.getElementById("pcMsg"); m.textContent = ""; m.style.color = "";
   document.getElementById("pcModal").classList.remove("hidden");
 }
+function openLegal(id){
+  document.getElementById("legalDisclaimer").style.display = (id==="legalDisclaimer") ? "" : "none";
+  document.getElementById("legalPrivacy").style.display = (id==="legalPrivacy") ? "" : "none";
+  var m=document.getElementById("legalModal"); m.classList.remove("hidden"); m.querySelector(".modal-panel").scrollTop=0;
+}
+function closeLegal(){ document.getElementById("legalModal").classList.add("hidden"); }
 function closePwChange(){ document.getElementById("pcModal").classList.add("hidden"); }
 
 async function submitPwChange(){
