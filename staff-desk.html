@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Staff Desk</title>
+<style>
+  :root{--navy:#0b2545;--gold:#c9a227;--bg:#f2f4f7;--line:#d8dde4;--text:#1a2433;--muted:#5c6b7a;--ok:#1e7e46;--bad:#c1272d;--warn:#b8860b;--blue:#2d6cdf;--teal:#0f8b8d;--gray:#7a8794;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom,0);}
+  header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0)) 14px 10px;border-bottom:3px solid var(--gold);display:flex;align-items:center;gap:10px;}
+  header strong{font-family:Georgia,serif;letter-spacing:.3px;flex:1;}
+  main{max-width:640px;margin:0 auto;padding:12px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;}
+  h2{margin:0 0 8px;font-size:1rem;color:var(--navy);font-family:Georgia,serif;}
+  label{display:block;font-size:.78rem;font-weight:600;color:var(--navy);margin:10px 0 5px;}
+  input,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:6px;font-size:1rem;font-family:inherit;background:#fff;}
+  button{padding:11px 14px;border:none;border-radius:6px;background:var(--navy);color:#fff;font-size:.95rem;font-weight:600;cursor:pointer;}
+  button:disabled{opacity:.6;}
+  .full{width:100%;margin-top:12px;}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--navy);padding:7px 11px;font-size:.8rem;}
+  header .ghost{border-color:rgba(255,255,255,.45);color:#fff;}
+  .msg{font-size:.85rem;margin-top:8px;min-height:1em;color:var(--bad);} .msg.ok{color:var(--ok);}
+  .hidden{display:none !important;}
+  .bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:.78rem;color:var(--muted);}
+  .bar b{color:var(--navy);flex:1;font-size:.9rem;}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;}
+  .chip{flex:none;padding:6px 11px;border-radius:15px;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:.75rem;font-weight:700;}
+  .chip.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-bottom:8px;cursor:pointer;}
+  .item .top{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+  .item .nm{font-weight:700;color:var(--navy);}
+  .item .sub{font-size:.8rem;color:var(--muted);margin-top:3px;}
+  .st{display:inline-block;border-radius:10px;padding:2px 8px;font-size:.68rem;font-weight:700;color:#fff;}
+  .st.pending{background:var(--warn);} .st.processing{background:var(--blue);} .st.confirmed{background:var(--teal);}
+  .st.completed{background:var(--ok);} .st.released{background:var(--gray);} .st.rejected{background:var(--bad);}
+  .flag{display:inline-block;margin-top:5px;font-size:.72rem;font-weight:700;color:var(--bad);}
+  .sheet{position:fixed;inset:0;background:rgba(8,27,54,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;}
+  .panel{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0));}
+  .row2{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .f{margin:8px 0;font-size:.85rem;line-height:1.5;} .f b{display:block;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+  .box{background:var(--bg);border-radius:6px;padding:8px 10px;white-space:pre-line;}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;}
+  .quick button{background:#fff;color:var(--navy);border:1px solid var(--line);font-size:.72rem;padding:6px 9px;font-weight:600;}
+  .count{font-size:.72rem;color:var(--muted);text-align:right;}
+</style>
+</head>
+<body>
+<header>
+  <strong>Staff Desk</strong>
+  <button id="outBtn" class="ghost hidden" onclick="logout()">Log out</button>
+</header>
+<main>
+  <section id="loginView" class="card">
+    <h2>Staff login</h2>
+    <label for="un">Username</label>
+    <input id="un" autocomplete="username" autocapitalize="off">
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <button id="loginBtn" class="full" onclick="login()">Log in</button>
+    <div id="loginMsg" class="msg"></div>
+  </section>
+
+  <section id="deskView" class="hidden">
+    <div class="bar"><b id="brgy"></b><span id="updated"></span><button class="ghost" id="refBtn" onclick="load()">Refresh</button></div>
+    <div id="chips" class="chips"></div>
+    <div id="list"></div>
+    <div id="listMsg" class="msg"></div>
+  </section>
+</main>
+
+<div id="sheet" class="sheet hidden" onclick="if(event.target===this) closeSheet()">
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+const API = "https://lmprpzhuwgxftyrcmozg.supabase.co/functions/v1/desk-api";
+const IDLE_MS = 3 * 60 * 1000;      // logged out after 3 minutes without touching the page
+const HIDDEN_MS = 60 * 1000;        // or after the page was out of sight for 1 minute
+const STATUSES = ["pending", "processing", "confirmed", "completed", "released", "rejected"];
+const LABEL = { pending: "Pending", processing: "Processing", confirmed: "Confirmed", completed: "Ready", released: "Collected", rejected: "Rejected" };
+const QUICK = ["Please bring a valid ID.", "Please complete the missing details.", "Please visit the barangay office."];
+
+let token = null, reqs = [], counts = {}, filter = "", curId = null;
+let lastTouch = 0, idleT = null, hideT = null, hiddenAt = 0;   // the token lives in memory only, so a reload logs out
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when = iso => iso ? new Date(iso).toLocaleString([], {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}) : "";
+function age(iso){
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if(m < 1) return "just now"; if(m < 60) return m + " min"; const h = Math.floor(m / 60);
+  return h < 24 ? h + " h" : Math.floor(h / 24) + " d";
+}
+
+async function api(action, payload){
+  const headers = {"Content-Type": "application/json"};
+  if(token) headers["x-desk-token"] = token;
+  try{
+    const res = await fetch(API, {method: "POST", headers, body: JSON.stringify({action, ...payload})});
+    const d = await res.json();
+    if(d.code === "DESK_SESSION_INVALID") exitDesk("Your session ended. Please log in again.");
+    return d;
+  } catch(e){ return {success: false, error: "Could not reach the server."}; }
+}
+
+// ---------- login / logout ----------
+async function login(){
+  const user_name = $("un").value.trim(), user_pass = $("pw").value;
+  if(!user_name || !user_pass){ $("loginMsg").textContent = "Enter your username and password."; return; }
+  $("loginBtn").disabled = true; $("loginBtn").textContent = "Connecting...";
+  const d = await api("login", {user_name, user_pass});
+  $("loginBtn").disabled = false; $("loginBtn").textContent = "Log in";
+  if(!d.success){ $("loginMsg").textContent = d.error; return; }
+  token = d.token; $("pw").value = ""; $("loginMsg").textContent = "";
+  $("brgy").textContent = d.barangay;
+  $("loginView").classList.add("hidden"); $("deskView").classList.remove("hidden"); $("outBtn").classList.remove("hidden");
+  lastTouch = 0; touch(); load();
+}
+function exitDesk(msg){
+  token = null; reqs = []; counts = {}; filter = ""; curId = null; lastTouch = 0; hiddenAt = 0;
+  clearTimeout(idleT); clearTimeout(hideT);
+  $("list").innerHTML = ""; $("chips").innerHTML = ""; $("panel").innerHTML = ""; $("listMsg").textContent = ""; $("updated").textContent = "";
+  $("sheet").classList.add("hidden"); $("deskView").classList.add("hidden"); $("outBtn").classList.add("hidden");
+  $("loginView").classList.remove("hidden"); $("loginMsg").textContent = msg || "";
+}
+async function logout(){
+  const t = token;
+  exitDesk("You have been logged out.");
+  if(t){ try{ await fetch(API, {method: "POST", headers: {"Content-Type": "application/json", "x-desk-token": t}, body: JSON.stringify({action: "logout"}), keepalive: true}); }catch(e){} }
+}
+
+// ---------- auto-exit ----------
+function touch(){
+  if(!token) return;
+  const now = Date.now();
+  if(lastTouch && now - lastTouch > IDLE_MS){ logoutAuto(); return; }   // covers timers a phone paused in the background
+  lastTouch = now;
+  clearTimeout(idleT); idleT = setTimeout(logoutAuto, IDLE_MS);
+}
+async function logoutAuto(){
+  if(!token) return;
+  const t = token;
+  exitDesk("You were logged out because the page was not in use.");
+  try{ await fetch(API, {method: "POST", headers: {"Content-Type": "application/json", "x-desk-token": t}, body: JSON.stringify({action: "logout"}), keepalive: true}); }catch(e){}
+}
+["pointerdown", "keydown", "scroll", "touchstart"].forEach(ev => document.addEventListener(ev, touch, {passive: true}));
+document.addEventListener("visibilitychange", () => {
+  if(!token) return;
+  if(document.visibilityState === "hidden"){ hiddenAt = Date.now(); clearTimeout(hideT); hideT = setTimeout(logoutAuto, HIDDEN_MS); }
+  else { clearTimeout(hideT); if(hiddenAt && Date.now() - hiddenAt > HIDDEN_MS) logoutAuto(); else touch(); hiddenAt = 0; }
+});
+
+// ---------- list ----------
+async function load(){
+  if(!token) return;
+  $("refBtn").disabled = true; $("listMsg").textContent = "";
+  const d = await api("list", filter ? {status: filter} : {});
+  $("refBtn").disabled = false;
+  if(!token) return;
+  if(!d.success){ $("listMsg").textContent = d.error || "Could not load."; return; }
+  reqs = d.requests; counts = d.counts;
+  $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+  renderChips(); renderList();
+}
+function renderChips(){
+  const total = STATUSES.reduce((n, s) => n + (counts[s] || 0), 0);
+  $("chips").innerHTML = [`<button class="chip ${filter === "" ? "on" : ""}" data-s="" onclick="setFilter(this.dataset.s)">All ${total}</button>`]
+    .concat(STATUSES.map(s => `<button class="chip ${filter === s ? "on" : ""}" data-s="${s}" onclick="setFilter(this.dataset.s)">${LABEL[s]} ${counts[s] || 0}</button>`)).join("");
+}
+function setFilter(s){ filter = s; touch(); load(); }
+function renderList(){
+  $("list").innerHTML = reqs.length ? reqs.map(r => `
+    <div class="item" data-id="${esc(r.id)}" onclick="openSheet(this.dataset.id)">
+      <div class="top"><span class="nm">${esc(r.nickname)} &middot; ${esc(r.ref)}</span><span class="st ${esc(r.status)}">${esc(LABEL[r.status] || r.status)}</span></div>
+      <div class="sub">${esc(r.category_text)}</div>
+      <div class="sub">${esc(when(r.created_at))}${r.status === "pending" || r.status === "processing" ? " &middot; waiting " + esc(age(r.created_at)) : ""}</div>
+      ${r.replied ? '<div class="flag">Resident replied</div>' : ""}
+    </div>`).join("") : '<div class="card" style="color:var(--muted);font-size:.85rem;">No requests here.</div>';
+}
+
+// ---------- details and reply ----------
+function field(label, v){ return v ? `<div class="f"><b>${esc(label)}</b>${esc(v)}</div>` : ""; }
+function openSheet(id){
+  const r = reqs.find(x => x.id === id); if(!r) return;
+  curId = id;
+  const canReply = r.status === "pending" || r.status === "processing" || r.status === "confirmed";
+  $("panel").innerHTML = `
+    <div class="row2"><div><div class="nm" style="font-weight:700;color:var(--navy);">${esc(r.nickname)} &middot; ${esc(r.ref)}</div>
+      <span class="st ${esc(r.status)}">${esc(LABEL[r.status] || r.status)}</span></div>
+      <button class="ghost" onclick="closeSheet()">Close</button></div>
+    ${field("Request", r.category_text)}${field("Purpose", r.purpose)}${field("Details", r.details)}
+    ${field("Beneficiary", r.beneficiary ? r.beneficiary + (r.relation ? " (" + r.relation + ")" : "") : "")}
+    ${field("Addressed to", r.office_of)}${field("CTC", [r.ctc_no, r.ctc_date, r.ctc_at].filter(Boolean).join(" / "))}
+    ${field("Submitted", when(r.created_at))}
+    ${r.resident_reply ? `<div class="f"><b>Resident's message</b><div class="box">${esc(r.resident_reply)}</div></div>` : ""}
+    ${r.status_reason ? `<div class="f"><b>Reason given</b><div class="box">${esc(r.status_reason)}</div></div>` : ""}
+    ${r.staff_message ? `<div class="f"><b>Your last message</b><div class="box">${esc(r.staff_message)}</div></div>` : ""}
+    ${canReply ? `
+      <label for="rm" style="margin-top:12px;">Reply to the resident</label>
+      <div class="quick">${QUICK.map((q, i) => `<button data-i="${i}" onclick="quick(this.dataset.i)">${esc(q)}</button>`).join("")}</div>
+      <textarea id="rm" rows="4" maxlength="1000" oninput="$('cnt').textContent = this.value.length + ' / 1000'"></textarea>
+      <div class="count" id="cnt">0 / 1000</div>
+      <button class="full" id="sendBtn" onclick="sendReply()">Send reply</button>
+      <div class="msg" id="rmsg"></div>
+      <div class="count" style="text-align:left;">The resident sees this on their request page. The status does not change here.</div>`
+      : '<div class="count" style="text-align:left;margin-top:10px;">This request is closed for replies.</div>'}`;
+  $("sheet").classList.remove("hidden");
+}
+function closeSheet(){ $("sheet").classList.add("hidden"); $("panel").innerHTML = ""; curId = null; }
+function quick(i){ const t = $("rm"); t.value = QUICK[Number(i)]; $("cnt").textContent = t.value.length + " / 1000"; t.focus(); }
+async function sendReply(){
+  const msg = $("rm").value.trim();
+  if(!msg){ $("rmsg").className = "msg"; $("rmsg").textContent = "Write a message first."; return; }
+  $("sendBtn").disabled = true; $("sendBtn").textContent = "Sending...";
+  const d = await api("reply", {id: curId, message: msg});
+  if(!token) return;
+  $("sendBtn").disabled = false; $("sendBtn").textContent = "Send reply";
+  if(!d.success){ $("rmsg").className = "msg"; $("rmsg").textContent = d.error; return; }
+  const r = reqs.find(x => x.id === curId); if(r){ r.staff_message = msg; r.replied = false; }
+  $("rmsg").className = "msg ok"; $("rmsg").textContent = "Sent.";
+  $("rm").value = ""; $("cnt").textContent = "0 / 1000";
+  renderList();
+}
+</script>
+</body>
+</html>
