@@ -108,7 +108,8 @@
   .lst th,.rep th{background:#e9edf3;border:.25mm solid #444;padding:2mm;font-size:9pt;text-align:left;}
   .lst td{border:.25mm solid #444;height:9mm;padding:0 2mm;font-size:10pt;}
   .rep td{border:.25mm solid #444;padding:1.4mm 2mm;font-size:9.5pt;}
-  .lst .c1{width:22mm;font-weight:700;}
+  .lst .c1{width:20mm;font-weight:700;}
+  .lst table.lt{table-layout:fixed;}
   .lst .foot,.rep .foot{font-size:8pt;color:#555;margin-top:3mm;}
 </style>
 </head>
@@ -147,8 +148,8 @@
         <summary>Steps for an event</summary>
         <ol class="flow">
           <li><b>1. Create the event</b>Name and date. All of its data is deleted automatically 3 days after the event date.</li>
-          <li><b>2. Add a stub set</b>Choose Residents (Address) or Barangay staff (Position), and how many stubs. Hundreds are fine. Add another set any time.</li>
-          <li><b>3. Print the claimant list</b>Columns: Stub No., Name, Address (or Position) and Signature. The stub numbers are already printed in the rows.</li>
+          <li><b>2. Add a stub set</b>Choose Residents (Purok/House #) or Barangay staff (Position), and how many stubs. Hundreds are fine. Add another set any time.</li>
+          <li><b>3. Print the claimant list</b>Columns: Stub No., Name, Purok/House # (or Position), Gender, Contact # and Signature. The stub numbers are already printed in the rows.</li>
           <li><b>4. Print the stubs</b>Each stub has its own QR code, the event name, the barangay and a serial number. You can print the same set again later.</li>
           <li><b>5. Give out the stubs before the event</b>The claimant writes their name and signs on the row with their stub number.</li>
           <li><b>6. On event day, scan</b>Open Stub Scanner and scan each stub. A stub works once only.</li>
@@ -382,7 +383,7 @@ function renderEvents(){
     const sets = ev.sets.map(s => `
       <div class="set">
         <div><span class="nm2">${esc(s.letter)}</span> &middot; ${esc(s.label)}
-          <div class="sub2">${s.qty} stubs &middot; ${s.list_type === "staff" ? "Position" : "Address"} list &middot; claimed ${s.claimed}</div></div>
+          <div class="sub2">${s.qty} stubs &middot; ${s.list_type === "staff" ? "Position" : "Purok/House #"} list &middot; claimed ${s.claimed}</div></div>
         <div class="setbtn">
           <button class="ghost" data-s="${esc(s.id)}" onclick="openPrint(this.dataset.s,'list')">Claimant list</button>
           <button class="ghost" data-s="${esc(s.id)}" onclick="openPrint(this.dataset.s,'stubs')">Stubs</button>
@@ -396,7 +397,7 @@ function renderEvents(){
           <div><label for="st-${esc(ev.id)}">List for</label><select id="st-${esc(ev.id)}"><option value="resident">Residents</option><option value="staff">Staff</option></select></div>
           <div><label for="sq-${esc(ev.id)}">Number of stubs</label><input id="sq-${esc(ev.id)}" type="number" min="1" max="1000" value="100" inputmode="numeric"></div>
         </div>
-        <div class="sub2">Residents: the list has an Address column. Staff: the list has a Position column.</div>
+        <div class="sub2">Residents: the list has a Purok/House # column. Staff: the list has a Position column. Both also have Gender and Contact #.</div>
         <button class="full" data-e="${esc(ev.id)}" onclick="addSet(this.dataset.e,this)">Generate stubs</button>
       </div>` : '<div class="sub2" style="margin-top:8px;">This event is closed. Reopen it to add stubs.</div>';
     return `
@@ -479,12 +480,12 @@ function stubsHTML(d, max){
   return pages.join("");
 }
 function listHTML(d, pre, max){
-  const col = d.set.list_type === "staff" ? "Position" : "Address", n = max ? Math.min(max, d.set.qty) : d.set.qty, rows = [];
-  for(let i = 1; i <= n; i++) rows.push(`<tr><td class="c1">${pre ? esc(d.set.letter + "-" + pad3(i)) : ""}</td><td></td><td></td><td></td></tr>`);
+  const col = d.set.list_type === "staff" ? "Position" : "Purok/House #", n = max ? Math.min(max, d.set.qty) : d.set.qty, rows = [];
+  for(let i = 1; i <= n; i++) rows.push(`<tr><td class="c1">${pre ? esc(d.set.letter + "-" + pad3(i)) : ""}</td><td></td><td></td><td></td><td></td><td></td></tr>`);
   return `<div class="lst"><h1>${esc(d.event.name)}</h1>
     <div class="meta">${esc(d.barangay)} &middot; ${esc(dLong(d.event.event_date))} &middot; Set ${esc(d.set.letter)}: ${esc(d.set.label)}</div>
     <h2>Stub claimants list</h2>
-    <table><thead><tr><th class="c1">Stub No.</th><th style="width:34%">Name</th><th style="width:28%">${col}</th><th>Signature</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <table class="lt"><thead><tr><th class="c1">Stub No.</th><th style="width:54mm">Name</th><th style="width:36mm">${col}</th><th style="width:14mm">Gender</th><th style="width:30mm">Contact #</th><th>Signature</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <div class="foot">${pre ? "" : "Write the stub number in the first column. "}Keep this list with the event records.</div></div>`;
 }
 async function openPrint(setId, kind){
