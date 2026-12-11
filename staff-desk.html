@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Staff Desk</title>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js"></script>
 <style>
   :root{--navy:#0b2545;--gold:#c9a227;--bg:#f2f4f7;--line:#d8dde4;--text:#1a2433;--muted:#5c6b7a;--ok:#1e7e46;--bad:#c1272d;--warn:#b8860b;--blue:#2d6cdf;--teal:#0f8b8d;--gray:#7a8794;}
   *{box-sizing:border-box;}
@@ -45,6 +46,68 @@
   .quick{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;}
   .quick button{background:#fff;color:var(--navy);border:1px solid var(--line);font-size:.72rem;padding:6px 9px;font-weight:600;}
   .count{font-size:.72rem;color:var(--muted);text-align:right;}
+  select{width:100%;padding:11px;border:1px solid var(--line);border-radius:6px;font-size:1rem;font-family:inherit;background:#fff;}
+  .tabs{display:flex;gap:6px;margin-bottom:10px;}
+  .tab{flex:1;padding:9px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:.82rem;font-weight:700;}
+  .tab.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .sub2{font-size:.8rem;color:var(--muted);margin-top:3px;}
+  .nm2{font-weight:700;color:var(--navy);}
+  details.card summary{cursor:pointer;font-family:Georgia,serif;font-weight:700;color:var(--navy);font-size:1rem;}
+  .flow{list-style:none;margin:12px 0 0;padding:0;}
+  .flow li{position:relative;background:#f7f9fc;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:6px;padding:8px 10px 8px 12px;margin-bottom:17px;font-size:.82rem;line-height:1.4;}
+  .flow li:not(:last-child)::after{content:"\25BC";position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);font-size:.7rem;color:var(--gold);}
+  .flow li b{display:block;color:var(--navy);}
+  .flow li.end{border-left-color:var(--ok);}
+  .evh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;cursor:pointer;}
+  .set{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:9px 0;}
+  .setbtn{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
+  .setbtn .ghost{padding:6px 8px;font-size:.72rem;}
+  .ghost.del{color:var(--bad);border-color:#e3b3b5;}
+  .addset{background:var(--bg);border-radius:8px;padding:8px 10px 12px;margin-top:8px;}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+  .vbox{margin-top:10px;background:#000;border-radius:10px;overflow:hidden;}
+  .vbox video{width:100%;max-height:46vh;object-fit:cover;display:block;}
+  .res{display:none;margin-top:10px;border-radius:10px;padding:14px;text-align:center;border:3px solid var(--line);}
+  .res.show{display:block;}
+  .res.ok{background:#e6f4ea;border-color:var(--ok);} .res.bad{background:#fdecec;border-color:var(--bad);} .res.warn{background:#fff6e0;border-color:var(--warn);}
+  .res .big{font-size:1.8rem;font-weight:800;letter-spacing:.5px;} .res.ok .big{color:var(--ok);} .res.bad .big{color:var(--bad);} .res.warn .big{color:var(--warn);}
+  .res .no{font-size:1.5rem;font-weight:800;color:var(--navy);margin-top:4px;}
+  .res .sm{font-size:.82rem;color:var(--text);margin-top:3px;}
+  .tally{display:flex;gap:8px;margin-top:10px;} .tally div{flex:1;background:var(--bg);border-radius:8px;padding:8px;text-align:center;font-size:.72rem;color:var(--muted);} .tally b{display:block;font-size:1.2rem;color:var(--navy);}
+  .lg{display:flex;justify-content:space-between;font-size:.8rem;padding:6px 0;border-top:1px solid var(--line);}
+  .lg.bad span:first-child{color:var(--bad);} .lg.ok span:first-child{color:var(--ok);}
+  .rtab{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:8px;} .rtab th,.rtab td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;} .rtab th{color:var(--muted);font-size:.7rem;text-transform:uppercase;}
+  .pv{margin-top:10px;max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafafa;}
+  .pv .stubpage{grid-template-columns:repeat(2,63mm);}
+  /* ---------- print ---------- */
+  #printArea{display:none;}
+  @page{size:A4;margin:10mm;}
+  @media print{
+    body > *:not(#printArea){display:none !important;}
+    #printArea{display:block !important;}
+    body{background:#fff;padding:0;}
+  }
+  .pa{font-family:"Segoe UI",Arial,sans-serif;color:#111;}
+  .stubpage{display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:38mm;justify-content:center;break-after:page;page-break-after:always;}
+  .stubpage:last-child{break-after:auto;page-break-after:auto;}
+  .stub{border:.3mm dashed #777;padding:2.5mm;display:flex;gap:2.5mm;overflow:hidden;box-sizing:border-box;background:#fff;}
+  .stub-qr svg{width:26mm;height:26mm;display:block;}
+  .stub-tx{flex:1;min-width:0;display:flex;flex-direction:column;font-size:7.5pt;line-height:1.25;}
+  .stub-ev{font-weight:700;font-size:8.5pt;color:#0b2545;overflow:hidden;max-height:10mm;}
+  .stub-br{color:#444;} .stub-set{color:#444;}
+  .stub-no{font-size:15pt;font-weight:800;margin-top:auto;color:#111;}
+  .stub-note{font-size:6.5pt;color:#666;}
+  .lst h1,.rep h1{font-size:16pt;margin:0 0 2mm;color:#0b2545;} .lst h2,.rep h2{font-size:12pt;margin:3mm 0 2mm;}
+  .lst .meta,.rep .meta{font-size:9.5pt;color:#333;margin-bottom:2mm;}
+  .lst table,.rep table{width:100%;border-collapse:collapse;}
+  .lst thead,.rep thead{display:table-header-group;}
+  .lst tr,.rep tr{break-inside:avoid;page-break-inside:avoid;}
+  .lst th,.rep th{background:#e9edf3;border:.25mm solid #444;padding:2mm;font-size:9pt;text-align:left;}
+  .lst td{border:.25mm solid #444;height:9mm;padding:0 2mm;font-size:10pt;}
+  .rep td{border:.25mm solid #444;padding:1.4mm 2mm;font-size:9.5pt;}
+  .lst .c1{width:22mm;font-weight:700;}
+  .lst .foot,.rep .foot{font-size:8pt;color:#555;margin-top:3mm;}
 </style>
 </head>
 <body>
@@ -64,13 +127,64 @@
   </section>
 
   <section id="deskView" class="hidden">
-    <div class="bar"><b id="brgy"></b><span id="updated"></span><button class="ghost" id="refBtn" onclick="load()">Refresh</button></div>
-    <div id="chips" class="chips"></div>
-    <div id="list"></div>
-    <div id="listMsg" class="msg"></div>
+    <div class="bar"><b id="brgy"></b><span id="updated"></span><button class="ghost" id="refBtn" onclick="refresh()">Refresh</button></div>
+    <div id="tabs" class="tabs">
+      <button class="tab on" data-v="req" onclick="showView(this.dataset.v)">Requests</button>
+      <button class="tab" data-v="ev" onclick="showView(this.dataset.v)">Events &amp; Stubs</button>
+      <button class="tab" data-v="scan" onclick="showView(this.dataset.v)">Stub Scanner</button>
+    </div>
+
+    <div id="reqView">
+      <div id="chips" class="chips"></div>
+      <div id="list"></div>
+      <div id="listMsg" class="msg"></div>
+    </div>
+
+    <div id="evView" class="hidden">
+      <details class="card" open>
+        <summary>Steps for an event</summary>
+        <ol class="flow">
+          <li><b>1. Create the event</b>Name and date. All of its data is deleted automatically 3 days after the event date.</li>
+          <li><b>2. Add a stub set</b>Choose Residents (Address) or Barangay staff (Position), and how many stubs. Hundreds are fine. Add another set any time.</li>
+          <li><b>3. Print the claimant list</b>Columns: Stub No., Name, Address (or Position) and Signature. The stub numbers are already printed in the rows.</li>
+          <li><b>4. Print the stubs</b>Each stub has its own QR code, the event name, the barangay and a serial number. You can print the same set again later.</li>
+          <li><b>5. Give out the stubs before the event</b>The claimant writes their name and signs on the row with their stub number.</li>
+          <li><b>6. On event day, scan</b>Open Stub Scanner and scan each stub. A stub works once only.</li>
+          <li class="end"><b>7. Report and clean-up</b>View or print the claimed list, or download it as CSV. Delete the event yourself, or let it delete automatically.</li>
+        </ol>
+      </details>
+
+      <div class="card">
+        <h2>New event</h2>
+        <label for="evName">Event name</label>
+        <input id="evName" maxlength="80" placeholder="e.g. Year End Party">
+        <label for="evDate">Event date</label>
+        <input id="evDate" type="date">
+        <button id="evCreateBtn" class="full" onclick="evCreate()">Create event</button>
+      </div>
+
+      <label class="inline" style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0 0 8px;"><input id="evPre" type="checkbox" checked style="width:auto;"> Pre-print the stub numbers in the claimant list rows</label>
+      <div id="evMsg" class="msg"></div>
+      <div id="evList"></div>
+    </div>
+
+    <div id="scanView" class="hidden">
+      <div class="card">
+        <h2>Stub scanner</h2>
+        <div class="count" style="text-align:left;">Scans the stubs of your barangay's events. Stay on this page while scanning. It is separate from the field scanner.</div>
+        <button id="scStart" class="full" onclick="startScan()">Start camera</button>
+        <button id="scStop" class="full ghost hidden" onclick="stopScan()">Stop camera</button>
+        <div id="scVideoBox" class="vbox hidden"><video id="scVideo" playsinline muted></video></div>
+        <div id="scRes" class="res"></div>
+        <div class="tally"><div><b id="scOk">0</b>accepted (this phone)</div><div><b id="scNo">0</b>rejected (this phone)</div></div>
+        <div id="scMsg" class="msg"></div>
+      </div>
+      <div class="card"><h2>Recent scans</h2><div id="scLog"><div class="count" style="text-align:left;">Nothing scanned yet.</div></div></div>
+    </div>
   </section>
 </main>
 
+<div id="printArea" class="pa"></div>
 <div id="sheet" class="sheet hidden" onclick="if(event.target===this) closeSheet()">
   <div class="panel" id="panel"></div>
 </div>
@@ -79,6 +193,8 @@
 const API = "https://lmprpzhuwgxftyrcmozg.supabase.co/functions/v1/desk-api";
 const IDLE_MS = 3 * 60 * 1000;      // logged out after 3 minutes without touching the page
 const HIDDEN_MS = 60 * 1000;        // or after the page was out of sight for 1 minute
+const SCAN_IDLE_MS = 30 * 60 * 1000; // while the stub scanner camera is running
+const SCAN_MAX_MS = 3 * 60 * 60 * 1000; // the scanner stops by itself after 3 hours
 const STATUSES = ["pending", "processing", "confirmed", "completed", "released", "rejected"];
 const LABEL = { pending: "Pending", processing: "Processing", confirmed: "Confirmed", completed: "Ready", released: "Collected", rejected: "Rejected" };
 const QUICK = ["Please bring a valid ID.", "Please complete the missing details.", "Please visit the barangay office."];
@@ -117,11 +233,16 @@ async function login(){
   token = d.token; $("pw").value = ""; $("loginMsg").textContent = "";
   $("brgy").textContent = d.barangay;
   $("loginView").classList.add("hidden"); $("deskView").classList.remove("hidden"); $("outBtn").classList.remove("hidden");
-  lastTouch = 0; touch(); load();
+  lastTouch = 0; touch(); showView("req"); load();
 }
 function exitDesk(msg){
   token = null; reqs = []; counts = {}; filter = ""; curId = null; lastTouch = 0; hiddenAt = 0;
   clearTimeout(idleT); clearTimeout(hideT);
+  stopScan(); evs = []; evOpen = null; printHTML = ""; repData = null; view = "req";
+  $("printArea").innerHTML = ""; $("evList").innerHTML = ""; $("evMsg").textContent = "";
+  $("scLog").innerHTML = '<div class="count" style="text-align:left;">Nothing scanned yet.</div>'; $("scRes").className = "res"; $("scOk").textContent = "0"; $("scNo").textContent = "0"; scOk = 0; scNo = 0;
+  ["req", "ev", "scan"].forEach(x => $(x + "View").classList.toggle("hidden", x !== "req"));
+  document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.v === "req"));
   $("list").innerHTML = ""; $("chips").innerHTML = ""; $("panel").innerHTML = ""; $("listMsg").textContent = ""; $("updated").textContent = "";
   $("sheet").classList.add("hidden"); $("deskView").classList.add("hidden"); $("outBtn").classList.add("hidden");
   $("loginView").classList.remove("hidden"); $("loginMsg").textContent = msg || "";
@@ -135,10 +256,10 @@ async function logout(){
 // ---------- auto-exit ----------
 function touch(){
   if(!token) return;
-  const now = Date.now();
-  if(lastTouch && now - lastTouch > IDLE_MS){ logoutAuto(); return; }   // covers timers a phone paused in the background
+  const now = Date.now(), lim = scanOn ? SCAN_IDLE_MS : IDLE_MS;   // a running scanner may sit idle longer
+  if(lastTouch && now - lastTouch > lim){ logoutAuto(); return; }   // covers timers a phone paused in the background
   lastTouch = now;
-  clearTimeout(idleT); idleT = setTimeout(logoutAuto, IDLE_MS);
+  clearTimeout(idleT); idleT = setTimeout(logoutAuto, lim);
 }
 async function logoutAuto(){
   if(!token) return;
@@ -223,6 +344,276 @@ async function sendReply(){
   $("rmsg").className = "msg ok"; $("rmsg").textContent = "Sent.";
   $("rm").value = ""; $("cnt").textContent = "0 / 1000";
   renderList();
+}
+
+// ============ views ============
+let view = "req", evs = [], evOpen = null, printHTML = "", repData = null;
+function showView(v){
+  if(view === "scan" && v !== "scan") stopScan();
+  view = v; touch();
+  ["req", "ev", "scan"].forEach(x => $(x + "View").classList.toggle("hidden", x !== v));
+  document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  if(v === "ev"){ if(!$("evDate").value) $("evDate").value = new Date().toLocaleDateString("en-CA"); evLoad(); }
+}
+function refresh(){ if(view === "ev") evLoad(); else if(view === "req") load(); }
+
+// ============ events and stubs ============
+const pad3 = n => String(n).padStart(3, "0");
+const dLong = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"}) : "";
+const dShort = iso => iso ? new Date(iso).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"}) : "";
+function evSay(text, ok){ const m = $("evMsg"); m.className = "msg" + (ok ? " ok" : ""); m.textContent = text || ""; }
+
+async function evLoad(){
+  if(!token) return;
+  const d = await api("ev_list");
+  if(!token) return;
+  if(!d.success){ evSay(d.error || "Could not load.", false); return; }
+  evs = d.events;
+  $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+  renderEvents();
+}
+function renderEvents(){
+  if(!evs.length){ $("evList").innerHTML = '<div class="card" style="color:var(--muted);font-size:.85rem;">No events yet. Create one above.</div>'; return; }
+  $("evList").innerHTML = evs.map(ev => {
+    const tot = ev.sets.reduce((n, s) => n + s.qty, 0), clm = ev.sets.reduce((n, s) => n + s.claimed, 0), open = ev.status === "open", exp = evOpen === ev.id;
+    const sets = ev.sets.map(s => `
+      <div class="set">
+        <div><span class="nm2">${esc(s.letter)}</span> &middot; ${esc(s.label)}
+          <div class="sub2">${s.qty} stubs &middot; ${s.list_type === "staff" ? "Position" : "Address"} list &middot; claimed ${s.claimed}</div></div>
+        <div class="setbtn">
+          <button class="ghost" data-s="${esc(s.id)}" onclick="openPrint(this.dataset.s,'list')">Claimant list</button>
+          <button class="ghost" data-s="${esc(s.id)}" onclick="openPrint(this.dataset.s,'stubs')">Stubs</button>
+          <button class="ghost del" data-s="${esc(s.id)}" data-l="${esc(s.letter)}" onclick="delSet(this.dataset.s,this.dataset.l)">Delete</button>
+        </div></div>`).join("");
+    const add = open ? `
+      <div class="addset">
+        <label for="sl-${esc(ev.id)}">New stub set</label>
+        <input id="sl-${esc(ev.id)}" maxlength="40" placeholder="${ev.sets.length ? "e.g. Seniors" : "e.g. Guests"}">
+        <div class="two">
+          <div><label for="st-${esc(ev.id)}">List for</label><select id="st-${esc(ev.id)}"><option value="resident">Residents</option><option value="staff">Staff</option></select></div>
+          <div><label for="sq-${esc(ev.id)}">Number of stubs</label><input id="sq-${esc(ev.id)}" type="number" min="1" max="1000" value="100" inputmode="numeric"></div>
+        </div>
+        <div class="sub2">Residents: the list has an Address column. Staff: the list has a Position column.</div>
+        <button class="full" data-e="${esc(ev.id)}" onclick="addSet(this.dataset.e,this)">Generate stubs</button>
+      </div>` : '<div class="sub2" style="margin-top:8px;">This event is closed. Reopen it to add stubs.</div>';
+    return `
+    <div class="card ev">
+      <div class="evh" data-e="${esc(ev.id)}" onclick="toggleEv(this.dataset.e)">
+        <div><div class="nm2">${esc(ev.name)}</div>
+          <div class="sub2">${esc(dLong(ev.event_date))} &middot; ${clm} / ${tot} claimed</div></div>
+        <span class="st ${open ? "completed" : "released"}">${open ? "Open" : "Closed"}</span>
+      </div>
+      ${exp ? `
+      <div class="sub2" style="margin-top:6px;">All data of this event is deleted automatically on ${esc(dShort(ev.purge_after))}.</div>
+      ${sets}${add}
+      <div class="acts">
+        <button class="ghost" data-e="${esc(ev.id)}" onclick="openReport(this.dataset.e)">Report</button>
+        <button class="ghost" data-e="${esc(ev.id)}" data-s="${open ? "closed" : "open"}" onclick="setStatus(this.dataset.e,this.dataset.s)">${open ? "Close event" : "Reopen event"}</button>
+        <button class="ghost del" data-e="${esc(ev.id)}" data-n="${esc(ev.name)}" onclick="delEvent(this.dataset.e,this.dataset.n)">Delete event</button>
+      </div>` : ""}
+    </div>`;
+  }).join("");
+}
+function toggleEv(id){ evOpen = evOpen === id ? null : id; touch(); renderEvents(); }
+
+async function evCreate(){
+  const name = $("evName").value.trim(), event_date = $("evDate").value;
+  if(!name){ evSay("Enter the event name.", false); return; }
+  if(!event_date){ evSay("Choose the event date.", false); return; }
+  $("evCreateBtn").disabled = true;
+  const d = await api("ev_create", {name, event_date});
+  $("evCreateBtn").disabled = false; if(!token) return;
+  if(!d.success){ evSay(d.error, false); return; }
+  $("evName").value = ""; evOpen = d.id; evSay("Event created. Add a stub set below.", true); evLoad();
+}
+async function addSet(evId, btn){
+  const label = $("sl-" + evId).value.trim(), list_type = $("st-" + evId).value, qty = parseInt($("sq-" + evId).value, 10);
+  if(!label){ evSay("Enter a set name, for example Guests.", false); return; }
+  if(!(qty >= 1 && qty <= 1000)){ evSay("The number of stubs must be 1 to 1000.", false); return; }
+  btn.disabled = true; btn.textContent = "Generating...";
+  const d = await api("ev_set_add", {event_id: evId, label, list_type, qty});
+  if(!token) return;
+  btn.disabled = false; btn.textContent = "Generate stubs";
+  if(!d.success){ evSay(d.error, false); return; }
+  evSay("Set " + d.letter + " created with " + qty + " stubs.", true);
+  await evLoad();
+  openPrint(d.set_id, "stubs");
+}
+async function delSet(id, letter){
+  if(!confirm("Delete set " + letter + " with all its stubs and scan records? The printed stubs of this set will stop working.")) return;
+  const d = await api("ev_set_delete", {set_id: id}); if(!token) return;
+  if(!d.success){ evSay(d.error, false); return; }
+  evSay("Set " + letter + " deleted.", true); evLoad();
+}
+async function setStatus(id, status){
+  const d = await api("ev_status", {event_id: id, status}); if(!token) return;
+  if(!d.success){ evSay(d.error, false); return; }
+  evSay(status === "closed" ? "Event closed. Its stubs no longer scan." : "Event reopened.", true); evLoad();
+}
+async function delEvent(id, name){
+  if(!confirm("Delete \"" + name + "\" with all its stubs and scan records? This cannot be undone.")) return;
+  const d = await api("ev_delete", {event_id: id}); if(!token) return;
+  if(!d.success){ evSay(d.error, false); return; }
+  evOpen = null; evSay("Event deleted.", true); evLoad();
+}
+
+// ---------- printing ----------
+function qrSvg(text){
+  const svg = new ZXing.BrowserQRCodeSvgWriter().write(text, 200, 200);
+  if(!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", "0 0 200 200");
+  svg.removeAttribute("width"); svg.removeAttribute("height"); svg.setAttribute("shape-rendering", "crispEdges");
+  return svg.outerHTML;
+}
+function stubsHTML(d, max){
+  const list = max ? d.stubs.slice(0, max) : d.stubs, pages = [];
+  for(let i = 0; i < list.length; i += 21){
+    pages.push('<div class="stubpage">' + list.slice(i, i + 21).map(st => `
+      <div class="stub"><div class="stub-qr">${qrSvg(st.qr)}</div>
+        <div class="stub-tx"><div class="stub-ev">${esc(d.event.name)}</div>
+          <div class="stub-br">${esc(d.barangay)}</div><div class="stub-set">${esc(d.set.label)}</div>
+          <div class="stub-no">${esc(st.no)}</div><div class="stub-note">Present this stub at the scanner</div></div></div>`).join("") + '</div>');
+  }
+  return pages.join("");
+}
+function listHTML(d, pre, max){
+  const col = d.set.list_type === "staff" ? "Position" : "Address", n = max ? Math.min(max, d.set.qty) : d.set.qty, rows = [];
+  for(let i = 1; i <= n; i++) rows.push(`<tr><td class="c1">${pre ? esc(d.set.letter + "-" + pad3(i)) : ""}</td><td></td><td></td><td></td></tr>`);
+  return `<div class="lst"><h1>${esc(d.event.name)}</h1>
+    <div class="meta">${esc(d.barangay)} &middot; ${esc(dLong(d.event.event_date))} &middot; Set ${esc(d.set.letter)}: ${esc(d.set.label)}</div>
+    <h2>Stub claimants list</h2>
+    <table><thead><tr><th class="c1">Stub No.</th><th style="width:34%">Name</th><th style="width:28%">${col}</th><th>Signature</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <div class="foot">${pre ? "" : "Write the stub number in the first column. "}Keep this list with the event records.</div></div>`;
+}
+async function openPrint(setId, kind){
+  evSay("Preparing...", true);
+  const d = await api("ev_set_print", {set_id: setId});
+  if(!token) return;
+  if(!d.success){ evSay(d.error, false); return; }
+  if(!window.ZXing){ evSay("The QR library did not load. Check the internet connection and reload the page.", false); return; }
+  let title, prev;
+  try{
+    if(kind === "stubs"){ title = "Stubs · Set " + d.set.letter + " · " + d.set.qty; prev = stubsHTML(d, 6); printHTML = stubsHTML(d, 0); }
+    else { const pre = $("evPre").checked; title = "Claimant list · Set " + d.set.letter; prev = listHTML(d, pre, 8); printHTML = listHTML(d, pre, 0); }
+  } catch(e){ evSay("Could not draw the QR codes. Check the internet connection and reload the page.", false); return; }
+  evSay("", true);
+  const pages = kind === "stubs" ? Math.ceil(d.set.qty / 21) : Math.ceil(d.set.qty / 27);
+  $("panel").innerHTML = `
+    <div class="row2"><b style="color:var(--navy);">${esc(title)}</b><div style="display:flex;gap:6px;"><button onclick="doPrint()">Print</button><button class="ghost" onclick="closeSheet()">Close</button></div></div>
+    <div class="count" style="text-align:left;margin-top:6px;">Preview of the first ${kind === "stubs" ? "6 stubs" : "8 rows"}. The full ${kind === "stubs" ? "set" : "list"} prints on about ${pages} page${pages === 1 ? "" : "s"} (A4). In the print window, turn off headers and footers.${kind === "stubs" ? " Cut along the dashed lines." : ""}</div>
+    <div class="pv pa">${prev}</div>`;
+  $("sheet").classList.remove("hidden"); touch();
+}
+function doPrint(){
+  if(!printHTML) return;
+  $("printArea").innerHTML = printHTML; lastTouch = Date.now(); touch();
+  window.print();
+}
+window.addEventListener("afterprint", () => { $("printArea").innerHTML = ""; if(token){ lastTouch = Date.now(); touch(); } });
+
+// ---------- report ----------
+async function openReport(evId){
+  const d = await api("ev_stubs", {event_id: evId});
+  if(!token) return;
+  if(!d.success){ evSay(d.error, false); return; }
+  repData = d;
+  const tot = d.sets.reduce((n, s) => n + s.qty, 0), clm = d.stubs.filter(x => x.claimed_at).length;
+  $("panel").innerHTML = `
+    <div class="row2"><b style="color:var(--navy);">Report · ${esc(d.event.name)}</b><button class="ghost" onclick="closeSheet()">Close</button></div>
+    <div class="count" style="text-align:left;margin-top:4px;">${esc(dLong(d.event.event_date))} &middot; ${clm} of ${tot} stubs claimed &middot; deleted automatically on ${esc(dShort(d.event.purge_after))}</div>
+    <div class="acts"><button onclick="printReport()">Print report</button><button class="ghost" onclick="downloadCsv()">Download CSV</button></div>
+    ${repTable(d, 40)}`;
+  $("sheet").classList.remove("hidden"); touch();
+}
+function repRows(d){
+  const L = new Map(d.sets.map(s => [s.id, s.letter]));
+  return d.stubs.filter(x => x.claimed_at).sort((a, b) => a.claimed_at < b.claimed_at ? -1 : 1)
+    .map(x => ({no: (L.get(x.set_id) || "?") + "-" + pad3(x.serial), at: x.claimed_at, by: x.claimed_by || ""}));
+}
+function repTable(d, limit){
+  const sum = d.sets.map(s => { const c = d.stubs.filter(x => x.set_id === s.id && x.claimed_at).length;
+    return `<tr><td>${esc(s.letter)} &middot; ${esc(s.label)}</td><td>${c} / ${s.qty}</td><td>${s.qty - c}</td></tr>`; }).join("");
+  const all = repRows(d), rows = limit ? all.slice(0, limit) : all;
+  return `<table class="rtab"><thead><tr><th>Set</th><th>Claimed</th><th>Unclaimed</th></tr></thead><tbody>${sum}</tbody></table>
+    <table class="rtab"><thead><tr><th>Stub</th><th>Claimed at</th><th>Scanned by</th></tr></thead><tbody>${rows.map(r =>
+      `<tr><td>${esc(r.no)}</td><td>${esc(new Date(r.at).toLocaleString([], {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}))}</td><td>${esc(r.by)}</td></tr>`).join("") ||
+      '<tr><td colspan="3" style="color:var(--muted);">Nothing claimed yet.</td></tr>'}</tbody></table>
+    ${limit && all.length > limit ? `<div class="count" style="text-align:left;">Showing the first ${limit} of ${all.length}. Print or download for the full list.</div>` : ""}`;
+}
+function printReport(){
+  if(!repData) return;
+  printHTML = `<div class="rep"><h1>${esc(repData.event.name)}</h1><div class="meta">${esc($("brgy").textContent)} &middot; ${esc(dLong(repData.event.event_date))}</div>
+    <h2>Stub report</h2>${repTable(repData, 0)}<div class="foot">Printed ${esc(new Date().toLocaleString())}. Event data is deleted automatically on ${esc(dShort(repData.event.purge_after))}.</div></div>`;
+  doPrint();
+}
+function downloadCsv(){
+  if(!repData) return;
+  const L = new Map(repData.sets.map(s => [s.id, s])), q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const rows = repData.stubs.slice().sort((a, b) => { const la = L.get(a.set_id).letter, lb = L.get(b.set_id).letter; return la === lb ? a.serial - b.serial : (la < lb ? -1 : 1); });
+  const lines = ["Stub,Set,Status,Claimed at,Scanned by"].concat(rows.map(r => [q(L.get(r.set_id).letter + "-" + pad3(r.serial)), q(L.get(r.set_id).label),
+    q(r.claimed_at ? "Claimed" : "Unclaimed"), q(r.claimed_at ? new Date(r.claimed_at).toLocaleString() : ""), q(r.claimed_by)].join(",")));
+  const blob = new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = (repData.event.name.replace(/[^a-z0-9]+/gi, "_") || "event") + "_stubs.csv";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ============ stub scanner (separate from the field scanner) ============
+let scanOn = false, scanReader = null, scanBusy = false, lastQr = "", lastQrAt = 0, scanPing = null, scanMaxT = null, scOk = 0, scNo = 0, audioCtx = null;
+function tone(f, ms){
+  try{ audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f; g.gain.value = .15;
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + ms / 1000); }catch(e){}
+}
+async function startScan(){
+  if(scanOn) return;
+  if(!window.ZXing){ $("scMsg").textContent = "The scanner library did not load. Check the internet connection and reload the page."; return; }
+  $("scMsg").textContent = "";
+  tone(1, 1);   // wakes up the sound while the button is being pressed
+  try{
+    scanReader = new ZXing.BrowserQRCodeReader();
+    scanOn = true; touch();
+    $("scStart").classList.add("hidden"); $("scStop").classList.remove("hidden"); $("scVideoBox").classList.remove("hidden");
+    scanPing = setInterval(() => { if(token && scanOn){ api("ping"); touch(); } }, 4 * 60 * 1000);   // keeps the session alive while scanning
+    scanMaxT = setTimeout(stopScan, SCAN_MAX_MS);
+    await scanReader.decodeFromConstraints({video: {facingMode: "environment"}}, "scVideo", (result) => { if(result) onScan(result.getText()); });
+  } catch(e){ stopScan(); $("scMsg").textContent = "Camera access denied or unavailable."; }
+}
+function stopScan(){
+  scanOn = false; clearInterval(scanPing); clearTimeout(scanMaxT); scanBusy = false;
+  if(scanReader){ try{ scanReader.reset(); }catch(e){} scanReader = null; }
+  $("scStart").classList.remove("hidden"); $("scStop").classList.add("hidden"); $("scVideoBox").classList.add("hidden");
+  if(token) touch();
+}
+async function onScan(qr){
+  const now = Date.now();
+  if(scanBusy) return;
+  if(qr === lastQr && now - lastQrAt < 4000){ lastQrAt = now; return; }   // the same stub still in front of the camera
+  scanBusy = true; lastQr = qr; lastQrAt = now;
+  const d = await api("ev_scan", {qr});
+  scanBusy = false; lastQrAt = Date.now();
+  if(!token || !scanOn) return;
+  touch(); showScan(d);
+}
+function showScan(d){
+  const box = $("scRes"); let cls, big, no = "", sm = "", log;
+  if(!d.success){ cls = "warn"; big = "ERROR"; sm = d.error || "Could not check this stub. Scan again."; log = "Error"; }
+  else if(d.result === "ACCEPT"){
+    cls = "ok"; big = "OK"; no = d.no; log = d.no;
+    sm = esc(d.set_label) + " &middot; " + esc(d.event_name) + "<br>This set " + d.counts.set_claimed + " / " + d.counts.set_total + " &middot; Event " + d.counts.event_claimed + " / " + d.counts.event_total;
+  } else {
+    cls = d.reason_code === "ALREADY_CLAIMED" ? "bad" : "warn";
+    big = ({ALREADY_CLAIMED: "ALREADY CLAIMED", INVALID: "INVALID STUB", BAD_FORMAT: "NOT A STUB", EVENT_CLOSED: "EVENT CLOSED"})[d.reason_code] || "REJECTED";
+    no = d.no || ""; log = (d.no || big);
+    sm = esc(d.reason || "") + (d.claimed_at ? "<br>Claimed at " + esc(new Date(d.claimed_at).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})) : "") + (d.set_label ? "<br>" + esc(d.set_label) + " &middot; " + esc(d.event_name) : "");
+  }
+  box.className = "res show " + cls;
+  box.innerHTML = `<div class="big">${esc(big)}</div>${no ? `<div class="no">${esc(no)}</div>` : ""}<div class="sm">${sm}</div>`;
+  if(cls === "ok"){ scOk++; tone(880, 160); if(navigator.vibrate) navigator.vibrate(60); } else { scNo++; tone(220, 350); if(navigator.vibrate) navigator.vibrate([120, 60, 120]); }
+  $("scOk").textContent = scOk; $("scNo").textContent = scNo;
+  const row = `<div class="lg ${cls === "ok" ? "ok" : "bad"}"><span>${esc(log)} &middot; ${esc(big)}</span><span>${esc(new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}))}</span></div>`;
+  const lg = $("scLog"); if(lg.querySelector(".count")) lg.innerHTML = "";
+  lg.insertAdjacentHTML("afterbegin", row);
+  while(lg.children.length > 8) lg.lastElementChild.remove();
 }
 </script>
 </body>
