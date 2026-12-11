@@ -71,7 +71,7 @@
   .res{display:none;margin-top:10px;border-radius:10px;padding:14px;text-align:center;border:3px solid var(--line);}
   .res.show{display:block;}
   @keyframes flash{0%,100%{background:#fdecec;}50%{background:#ffb3b3;}}
-  .res.bad.show{animation:flash .6s 4;}
+  .res.bad.show{animation:flash .6s 2;}
   .res.ok{background:#e6f4ea;border-color:var(--ok);} .res.bad{background:#fdecec;border-color:var(--bad);} .res.warn{background:#fff6e0;border-color:var(--warn);}
   .res .big{font-size:1.8rem;font-weight:800;letter-spacing:.5px;} .res.ok .big{color:var(--ok);} .res.bad .big{color:var(--bad);} .res.warn .big{color:var(--warn);}
   .res .no{font-size:1.5rem;font-weight:800;color:var(--navy);margin-top:4px;}
@@ -176,7 +176,7 @@
         <div class="count" style="text-align:left;">Scans the stubs of your barangay's events. Stay on this page while scanning. It is separate from the field scanner.</div>
         <button id="scStart" class="full" onclick="startScan()">Start camera</button>
         <button id="scStop" class="full ghost hidden" onclick="stopScan()">Stop camera</button>
-        <label class="inline" style="display:flex;align-items:center;gap:6px;font-weight:400;margin:10px 0 0;"><input id="scSnd" type="checkbox" checked style="width:auto;"> Sound (beep for OK, siren for an already used stub)</label>
+        <label class="inline" style="display:flex;align-items:center;gap:6px;font-weight:400;margin:10px 0 0;"><input id="scSnd" type="checkbox" checked style="width:auto;"> Sound (chime for OK, buzz for rejected)</label>
         <div id="scVideoBox" class="vbox hidden"><video id="scVideo" playsinline muted></video></div>
         <div id="scRes" class="res"></div>
         <div class="tally"><div><b id="scOk">0</b>accepted (this phone)</div><div><b id="scNo">0</b>rejected (this phone)</div></div>
@@ -567,20 +567,18 @@ function tone(f, ms){
     const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f; g.gain.value = .15;
     o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + ms / 1000); }catch(e){}
 }
-// a wailing police-style siren for duplicate scans: 4 sweeps between 650 and 1250 Hz
-function siren(ms){
+// one note with a quick fade, so the sounds are clear but not harsh
+function note(freq, start, dur, type, vol){
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const t0 = audioCtx.currentTime, dur = ms / 1000, o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = "square"; g.gain.value = .3; o.connect(g); g.connect(audioCtx.destination);
-    for(let t = 0; t < dur; t += .6){
-      o.frequency.setValueAtTime(650, t0 + t);
-      o.frequency.linearRampToValueAtTime(1250, t0 + t + .3);
-      o.frequency.linearRampToValueAtTime(650, t0 + t + .6);
-    }
-    o.start(t0); o.stop(t0 + dur);
+    const t0 = audioCtx.currentTime + start, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .015); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur + .02);
   }catch(e){}
 }
+function chime(){ note(784, 0, .16, "triangle", .6); note(1175, .13, .3, "triangle", .6); note(1568, .13, .3, "sine", .25); }   // OK: a bright rising two-note chime
+function buzz(){ note(140, 0, .28, "sawtooth", .35); note(140, .36, .28, "sawtooth", .35); }                                     // rejected: two short low buzzes
 async function startScan(){
   if(scanOn) return;
   if(!window.ZXing){ $("scMsg").textContent = "The scanner library did not load. Check the internet connection and reload the page."; return; }
@@ -626,12 +624,8 @@ function showScan(d){
   box.className = "res show " + cls;
   box.innerHTML = `<div class="big">${esc(big)}</div>${no ? `<div class="no">${esc(no)}</div>` : ""}<div class="sm">${sm}</div>`;
   const snd = $("scSnd").checked;
-  if(cls === "ok"){ scOk++; if(snd) tone(880, 160); if(navigator.vibrate) navigator.vibrate(60); }
-  else {
-    scNo++;
-    if(snd){ if(d.reason_code === "ALREADY_CLAIMED") siren(2400); else tone(220, 350); }   // siren only for a stub that was already used
-    if(navigator.vibrate) navigator.vibrate(d.reason_code === "ALREADY_CLAIMED" ? [300, 100, 300, 100, 300] : [120, 60, 120]);
-  }
+  if(cls === "ok"){ scOk++; if(snd) chime(); if(navigator.vibrate) navigator.vibrate(60); }
+  else { scNo++; if(snd) buzz(); if(navigator.vibrate) navigator.vibrate([200, 80, 200]); }
   $("scOk").textContent = scOk; $("scNo").textContent = scNo;
   const row = `<div class="lg ${cls === "ok" ? "ok" : "bad"}"><span>${esc(log)} &middot; ${esc(big)}</span><span>${esc(new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}))}</span></div>`;
   const lg = $("scLog"); if(lg.querySelector(".count")) lg.innerHTML = "";
