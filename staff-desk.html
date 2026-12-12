@@ -120,6 +120,7 @@
 <body>
 <header>
   <strong>Staff Desk</strong>
+  <button id="pwBtn" class="ghost hidden" onclick="openPw()">Password</button>
   <button id="outBtn" class="ghost hidden" onclick="logout()">Log out</button>
 </header>
 <main>
@@ -134,7 +135,7 @@
   </section>
 
   <section id="deskView" class="hidden">
-    <div class="bar"><b id="brgy"></b><span id="updated"></span><button class="ghost" id="refBtn" onclick="refresh()">Refresh</button></div>
+    <div class="bar"><b id="brgy"></b><span id="whoAmI" style="font-size:12px;opacity:.85;"></span><span id="updated"></span><button class="ghost" id="refBtn" onclick="refresh()">Refresh</button></div>
     <div id="tabs" class="tabs">
       <button class="tab on" data-v="req" onclick="showView(this.dataset.v)">Requests</button>
       <button class="tab" data-v="ev" onclick="showView(this.dataset.v)">Events &amp; Stubs</button>
@@ -240,19 +241,20 @@ async function login(){
   if(!d.success){ $("loginMsg").textContent = d.error; return; }
   token = d.token; $("pw").value = ""; $("loginMsg").textContent = "";
   $("brgy").textContent = d.barangay;
-  $("loginView").classList.add("hidden"); $("deskView").classList.remove("hidden"); $("outBtn").classList.remove("hidden");
+  $("whoAmI").textContent = "Signed in: " + d.user_name;
+  $("loginView").classList.add("hidden"); $("deskView").classList.remove("hidden"); $("outBtn").classList.remove("hidden"); $("pwBtn").classList.remove("hidden");
   lastTouch = 0; touch(); showView("req"); load();
 }
 function exitDesk(msg){
   token = null; reqs = []; counts = {}; filter = ""; curId = null; lastTouch = 0; hiddenAt = 0;
   clearTimeout(idleT); clearTimeout(hideT);
-  stopScan(); evs = []; evOpen = null; printHTML = ""; repData = null; view = "req";
+  $("whoAmI").textContent = ""; stopScan(); evs = []; evOpen = null; printHTML = ""; repData = null; view = "req";
   $("printArea").innerHTML = ""; $("evList").innerHTML = ""; $("evMsg").textContent = "";
   $("scLog").innerHTML = '<div class="count" style="text-align:left;">Nothing scanned yet.</div>'; $("scRes").className = "res"; $("scOk").textContent = "0"; $("scNo").textContent = "0"; scOk = 0; scNo = 0;
   ["req", "ev", "scan"].forEach(x => $(x + "View").classList.toggle("hidden", x !== "req"));
   document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.v === "req"));
   $("list").innerHTML = ""; $("chips").innerHTML = ""; $("panel").innerHTML = ""; $("listMsg").textContent = ""; $("updated").textContent = "";
-  $("sheet").classList.add("hidden"); $("deskView").classList.add("hidden"); $("outBtn").classList.add("hidden");
+  $("sheet").classList.add("hidden"); $("deskView").classList.add("hidden"); $("outBtn").classList.add("hidden"); $("pwBtn").classList.add("hidden");
   $("loginView").classList.remove("hidden"); $("loginMsg").textContent = msg || "";
 }
 async function logout(){
@@ -636,6 +638,35 @@ function showScan(d){
   const lg = $("scLog"); if(lg.querySelector(".count")) lg.innerHTML = "";
   lg.insertAdjacentHTML("afterbegin", row);
   while(lg.children.length > 8) lg.lastElementChild.remove();
+}
+
+// ============ change my password ============
+function openPw(){
+  touch();
+  $("panel").innerHTML = `
+    <div class="row2"><b style="color:var(--navy);">Change password</b><button class="ghost" onclick="closeSheet()">Close</button></div>
+    <label for="pw0">Current password</label><input id="pw0" type="password" autocomplete="current-password">
+    <label for="pw1">New password (at least 8 characters)</label><input id="pw1" type="password" autocomplete="new-password">
+    <label for="pw2">Type the new password again</label><input id="pw2" type="password" autocomplete="new-password">
+    <label class="inline" style="display:flex;align-items:center;gap:6px;font-weight:400;margin:10px 0 0;"><input type="checkbox" style="width:auto;" onchange="pwShow(this.checked)"> Show passwords</label>
+    <button class="full" id="pwSave" onclick="savePw()">Save new password</button>
+    <div class="msg" id="pwMsg"></div>
+    <div class="count" style="text-align:left;">After saving you are logged out and must log in again. This is the same account as your AIMS online login, so use the new password there too.</div>`;
+  $("sheet").classList.remove("hidden");
+}
+function pwShow(on){ ["pw0", "pw1", "pw2"].forEach(i => $(i).type = on ? "text" : "password"); }
+async function savePw(){
+  const cur = $("pw0").value, nx = $("pw1").value, again = $("pw2").value, m = $("pwMsg");
+  m.className = "msg";
+  if(!cur){ m.textContent = "Enter your current password."; return; }
+  if(nx.length < 8){ m.textContent = "The new password must be at least 8 characters."; return; }
+  if(nx !== again){ m.textContent = "The two new passwords do not match."; return; }
+  $("pwSave").disabled = true; $("pwSave").textContent = "Saving...";
+  const d = await api("change_password", {current: cur, next: nx});
+  if(!token) return;   // the session ended (for example after too many wrong tries)
+  $("pwSave").disabled = false; $("pwSave").textContent = "Save new password";
+  if(!d.success){ m.textContent = d.error; return; }
+  exitDesk("Password changed. Please log in with your new password.");
 }
 </script>
 </body>
